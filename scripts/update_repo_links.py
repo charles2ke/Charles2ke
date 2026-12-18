@@ -43,6 +43,7 @@ REPO_BADGES: dict[str, tuple[str, str]] = {
     "nakshatra": ("E-Commerce", "Streamlined online shopping"),
     "night-sky": ("Astronomy Visualisation", "Accurate sky reconstruction"),
     "open-baby-model": ("Private AI", "Grounded personal answers"),
+    "open-card": ("Payments", "Open payment infrastructure"),
     "open-design-patterns": ("Software Design", "Reusable design knowledge"),
     "open-enterprise-force": ("CRM and Work Management", "Accountable AI agents"),
     "open-farming": ("Organic Farming", "Beginner growing guide"),
