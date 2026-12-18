@@ -461,6 +461,23 @@ class TestOpenRepoBadgeMappings(unittest.TestCase):
                 self.assertIn(build_badges(name), section)
 
 
+class TestOpenCardBadgeMapping(unittest.TestCase):
+    """Guards the badge mapping and README entry for Open-Card."""
+
+    def test_mapping_is_registered(self):
+        self.assertEqual(
+            REPO_BADGES.get("open-card"), ("Payments", "Open payment infrastructure")
+        )
+
+    def test_readme_lists_repository_with_mapped_badges(self):
+        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(
+            encoding="utf-8"
+        )
+        section = readme.split(SECTION_START)[1].split(SECTION_END)[0]
+        self.assertIn("](https://github.com/charles2ke/Open-Card)", section)
+        self.assertIn(build_badges("Open-Card"), section)
+
+
 class TestRenamedRepoBadgeMappings(unittest.TestCase):
     """Renamed repositories keep their badges under their current names."""
 
