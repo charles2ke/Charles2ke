@@ -39,23 +39,23 @@ REPO_ORDER=(
   "5-Mins"
   "Advantage"
   "Agent-Chaos-Monkey"
-  "baby-model"
-  "basa"
-  "crabs"
-  "design-patterns"
-  "GitDb"
+  "Open-Baby-Model"
+  "Basa"
+  "Crabs"
+  "Open-Design-Patterns"
+  "GitDB"
   "GraphQL"
   "Message-Flow"
   "Nakshatra"
   "Night-Sky"
-  "OpenTrading"
+  "Open-Trading"
   "platform-shared"
-  "Portfolio-Watcher"
-  "social"
-  "tax-break"
-  "TitoOS"
-  "travel"
-  "workout"
+  "Open-Portfolio-Watcher"
+  "Social"
+  "Open-Tax-Break"
+  "TIT-OS"
+  "Travel"
+  "Workout"
   "X-Big-Brother"
 )
 
@@ -103,7 +103,8 @@ repo_index() {
   local candidate
 
   for candidate in "${REPO_ORDER[@]}"; do
-    if [[ "$candidate" == "$repo" ]]; then
+    # GitHub repository names are case-insensitive.
+    if [[ "${candidate,,}" == "${repo,,}" ]]; then
       echo "$index"
       return 0
     fi
@@ -234,8 +235,9 @@ main() {
 
   local repos=()
   if [[ -n "$TARGET_REPO" ]]; then
-    repo_index "$TARGET_REPO" >/dev/null
-    repos=("$TARGET_REPO")
+    local target_index
+    target_index=$(repo_index "$TARGET_REPO")
+    repos=("${REPO_ORDER[$target_index]}")
   else
     repos=("${REPO_ORDER[@]}")
   fi

@@ -133,7 +133,8 @@ instead:
 Non-dry runs need [GitHub CLI (`gh`)](https://cli.github.com/) authenticated
 with the `repo` and `workflow` scopes. Override the account with `OWNER` and
 the pull request branch with `BRANCH`. The repository list lives in
-`REPO_ORDER` near the top of the script.
+`REPO_ORDER` near the top of the script; a repository named on the command line
+is matched case-insensitively, like GitHub itself.
 
 Repositories with a release backlog can be caught up immediately by running
 their `Weekly release` workflow once by hand (`workflow_dispatch`, optionally
