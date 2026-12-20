@@ -283,7 +283,9 @@ the `OWNER` environment variable, e.g. `OWNER=some-org ./scripts/set-topics.sh`.
 
 The topic list applied to each repo is defined near the top of
 `set-topics.sh` in the `REPO_TOPICS` map — edit it there to add, remove, or
-change topics. The script prints a success/failure line per repo, keeps
+change topics. Applying a list replaces the repo's existing topics, so each
+entry includes the topics already set on GitHub followed by the suggested
+additions. The script prints a success/failure line per repo, keeps
 going even if one repo fails, and exits non-zero if any repo failed.
 
 ### Prefer not to run a script?
