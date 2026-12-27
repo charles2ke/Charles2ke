@@ -18,3 +18,15 @@ updates:
       all-dependencies:
         patterns:
           - "*"
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "07:00"
+      timezone: Etc/UTC
+    versioning-strategy: increase
+    groups:
+      all-dependencies:
+        patterns:
+          - "*"

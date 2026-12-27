@@ -313,8 +313,9 @@ class TestFetchRepositories(unittest.TestCase):
         ]
         call_count = 0
 
-        def fake_urlopen(request):
+        def fake_urlopen(request, *, timeout):
             nonlocal call_count
+            self.assertEqual(timeout, 30)
             response = MagicMock()
             response.__enter__ = MagicMock(return_value=response)
             response.__exit__ = MagicMock(return_value=False)
