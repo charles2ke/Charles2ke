@@ -1,5 +1,58 @@
 # Scripts
 
+## Repository operations and readiness
+
+This is a GitHub profile and static Pages dashboard, not a hosted application.
+The Python automation uses the standard library; `requirements-dev.txt` pins
+the CI-only Python tools and their dependencies. See
+[CONTRIBUTING.md](../CONTRIBUTING.md) for setup and checks. GitHub Actions
+builds the README and dashboard in `.github/workflows/pages.yml` and deploys
+them to the `github-pages` environment. CI lints and tests pull requests to
+`main`; the Pages build itself is not currently run on pull requests.
+
+Configuration is supplied through environment variables and GitHub Actions
+secrets, not committed credentials. `GITHUB_TOKEN` authenticates GitHub API
+reads and workflow operations; `ALERTS_TOKEN` allows the dashboard collector
+to read across repositories; `DEPENDABOT_ROLLOUT_TOKEN` enables cross-repository
+Dependabot changes; and the reusable release workflow accepts `release-token`.
+The scripts also accept `ROLLOUT_TOKEN`, `RELEASE_TOKEN`, `GITHUB_AGENT_TOKEN`
+and `GH_TOKEN` as described below. Give tokens only the permissions needed,
+and use dry runs before making changes.
+
+Readiness checklist:
+
+- **Dependencies:** CI tools are version-pinned and Dependabot tracks pip and
+  Actions weekly. Action tags, Python, pip, the runner and pandoc are not
+  immutable pins; builds are not fully reproducible.
+- **Vulnerability and secrets review:** review Dependabot, code-scanning and
+  secret-scanning alerts (including history) in GitHub settings. Zero
+  high/critical alerts and history-wide absence of secrets are not established
+  by this repository alone. Enable secret scanning and push protection where
+  available, and rotate any exposed credentials.
+- **Tests and CI:** core scripts have automated tests; network-dependent link
+  checks may skip when the network or Pages deployment is unavailable. Coverage
+  is not measured and the current PR's CI must be checked after approval.
+- **Security:** tokens authorize GitHub operations; the dashboard has no
+  server-side user authentication. Review token scopes, branch protection and
+  code-scanning configuration in repository settings. See
+  [SECURITY.md](../SECURITY.md) for reporting.
+- **Observability:** scheduled Actions logs, summaries and the failure dashboard
+  provide operational visibility. Service metrics and health endpoints are N/A
+  because there is no continuously running service; centralized error tracking
+  and structured logging are not implemented.
+- **Environments:** local development and the single production Pages
+  environment are used. A separate staging deployment is not configured;
+  automation dry runs preview changes but do not replace staging.
+- **Documentation and licensing:** this guide and the site README describe
+  operations and deployment. The owner must choose a license; no license is
+  currently provided.
+- **Releases:** `auto_release.py` produces version tags and GitHub-generated
+  release notes, which serve as the changelog. Reproducible artifacts are not
+  established.
+- **Reliability:** API calls have timeouts and most have retries. Graceful
+  server shutdown and service load testing are N/A for the static site and
+  short-lived automation; no load sanity check has been performed.
+
 ## `agent_session_mcp.py`
 
 A [Model Context Protocol](https://modelcontextprotocol.io) server that lets an
