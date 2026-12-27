@@ -97,7 +97,7 @@ def fetch_repositories(owner: str) -> list[dict[str, object]]:
         )
 
         try:
-            with urllib.request.urlopen(request) as response:
+            with urllib.request.urlopen(request, timeout=30) as response:
                 batch = json.load(response)
         except urllib.error.HTTPError as error:
             raise SystemExit(f"GitHub API request failed: {error.code} {error.reason}") from error
