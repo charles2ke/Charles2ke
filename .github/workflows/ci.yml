@@ -35,3 +35,22 @@ jobs:
 
       - name: Run tests
         run: python -m pytest tests/ -v
+
+  # Separate from the tests so a change made on GitHub (a new, renamed or
+  # archived repository) is not mistaken for a code failure.
+  catalogue-drift:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+
+      - name: Compare the README repository list with GitHub
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/update_repo_links.py --check

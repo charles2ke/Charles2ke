@@ -11,6 +11,7 @@ on:
     paths:
       - README.md
       - scripts/update_repo_links.py
+      - scripts/curated_descriptions.json
       - .github/workflows/update-repo-links.yml
   schedule:
     - cron: "0 * * * *"

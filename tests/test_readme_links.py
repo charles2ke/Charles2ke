@@ -159,8 +159,20 @@ def _live_status(url: str) -> int | None:
 
 
 def _is_pages_url(url: str) -> bool:
-    """Return whether ``url`` points at this repository's Pages site."""
-    return urllib.parse.urlsplit(url).netloc == PAGES_HOST
+    """Return whether ``url`` points at this repository's Pages site.
+
+    Other projects share the host, but their live demos are not redeployed by
+    this repository, so a 404 from one of them is a dead link.
+    """
+    return url.startswith(PAGES_BASE_URL)
+
+
+def listed_repositories() -> set[str]:
+    """Return the names of the repositories in the README's generated list."""
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("<!-- repo-links:start -->")[1]
+    section = section.split("<!-- repo-links:end -->")[0]
+    return set(re.findall(r"^\d+\. \[([^\]]+)\]", section, re.MULTILINE))
 
 
 class TestLinkStructure(unittest.TestCase):
@@ -223,19 +235,31 @@ class TestGitHubPagesLinks(unittest.TestCase):
             if urllib.parse.urlsplit(target).netloc == PAGES_HOST
         ]
 
-    def test_pages_links_use_the_project_site_base_url(self):
+    def test_pages_links_use_a_known_project_site(self):
+        base_urls = (
+            PAGES_BASE_URL,
+            *(f"https://{PAGES_HOST}/{name}/" for name in listed_repositories()),
+        )
         wrong_base = [
             f"{path.relative_to(REPO_ROOT)}:{number} {target}"
             for path, target, number in self._pages_links()
-            if not target.startswith(PAGES_BASE_URL)
+            if not target.startswith(base_urls)
         ]
-        self.assertEqual([], wrong_base, f"Pages links must start with {PAGES_BASE_URL}")
+        self.assertEqual(
+            [],
+            wrong_base,
+            f"Pages links must start with {PAGES_BASE_URL} or the site of a "
+            "repository listed in the README",
+        )
 
     def test_pages_links_point_at_published_files(self):
         published = published_pages_files()
         unpublished = []
 
         for path, target, number in self._pages_links():
+            if not _is_pages_url(target):
+                continue
+
             page = target[len(PAGES_BASE_URL) :].split("#")[0].split("?")[0]
             page = page or PAGES_INDEX
             if page not in published:
@@ -375,6 +399,7 @@ class TestPagesSiteAvailability(unittest.TestCase):
     def test_pages_urls_are_recognised(self):
         self.assertTrue(_is_pages_url(f"{PAGES_BASE_URL}failures.html"))
         self.assertFalse(_is_pages_url("https://example.com/failures.html"))
+        self.assertFalse(_is_pages_url(f"https://{PAGES_HOST}/Night-Sky/"))
 
 
 class TestReachabilityDecisions(unittest.TestCase):
@@ -406,6 +431,15 @@ class TestReachabilityDecisions(unittest.TestCase):
 
         with patch(
             "tests.test_readme_links._live_status", return_value=410
+        ), self.assertRaises(AssertionError):
+            checker.test_links_are_not_dead()
+
+    def test_dead_live_demo_of_another_project_fails(self):
+        url = f"https://{PAGES_HOST}/Night-Sky/"
+        checker = self._checker({PAGES_HOST}, [url])
+
+        with patch(
+            "tests.test_readme_links._live_status", return_value=404
         ), self.assertRaises(AssertionError):
             checker.test_links_are_not_dead()
 
