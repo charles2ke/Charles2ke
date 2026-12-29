@@ -32,7 +32,6 @@ from scripts.update_repo_links import (
     build_repo_lines,
     describe,
     find_drift,
-    load_curated_descriptions,
     main,
     read_section,
     update_readme,
@@ -596,9 +595,14 @@ class TestCuratedDescriptions(unittest.TestCase):
     def test_other_repositories_use_their_about(self):
         self.assertEqual("About", describe("SI", "About", self.CURATED))
 
-    def test_curated_repositories_are_listed_in_the_readme(self):
-        listed = {name for name, _, _ in ENTRY_PATTERN.findall(read_section())}
-        self.assertLessEqual(set(load_curated_descriptions()), listed)
+    def test_unused_entry_does_not_appear_in_the_list(self):
+        # Archiving or renaming a repository leaves its entry behind.
+        with patch(
+            "scripts.update_repo_links.load_curated_descriptions", return_value=self.CURATED
+        ):
+            result = build_repo_lines([_live_repo("SI")])
+        self.assertNotIn("Aero", result)
+        self.assertNotIn("Curated text", result)
 
 
 class TestDriftCheck(unittest.TestCase):
@@ -621,6 +625,17 @@ class TestDriftCheck(unittest.TestCase):
 
     def test_matching_list_passes(self):
         self.assertEqual(0, self._check(self.REPOS)[0])
+
+    def test_refreshed_list_with_backslashes_passes(self):
+        live = [_live_repo("Glue", r"Tools in C:\tools\new")]
+        with tempfile.TemporaryDirectory() as folder:
+            readme = Path(folder) / "README.md"
+            readme.write_text(f"{SECTION_START}\nstale\n{SECTION_END}\n", encoding="utf-8")
+            with patch("scripts.update_repo_links.README_PATH", readme), patch(
+                "scripts.update_repo_links.fetch_repositories", return_value=live
+            ), redirect_stdout(io.StringIO()):
+                main([])
+                self.assertEqual(0, main(["--check"]))
 
     def test_missing_repository_fails(self):
         status, output = self._check([*self.REPOS, _live_repo("Aero")])

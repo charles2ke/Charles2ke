@@ -288,7 +288,7 @@ def update_readme(section_body: str) -> bool:
         re.DOTALL,
     )
     replacement = f"{SECTION_START}\n{section_body}\n{SECTION_END}"
-    updated = pattern.sub(replacement, contents, count=1)
+    updated = pattern.sub(lambda _: replacement, contents, count=1)
 
     if updated == contents:
         return False
