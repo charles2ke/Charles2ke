@@ -53,6 +53,31 @@ Readiness checklist:
   server shutdown and service load testing are N/A for the static site and
   short-lived automation; no load sanity check has been performed.
 
+## `update_repo_links.py`
+
+Regenerates the repository list between the `repo-links` markers in the
+profile README. Forks, archived repositories and the profile repository are
+left out.
+
+```bash
+# Rewrite the list from GitHub.
+python scripts/update_repo_links.py
+
+# Report differences and exit 1 without writing (the CI `catalogue-drift` job).
+python scripts/update_repo_links.py --check
+```
+
+- **Grouping:** `REPO_BADGES` gives each repository a field, and `DOMAINS`
+  places each field in a collapsible group. Add new fields to both.
+- **Descriptions:** the list uses each repository's About text.
+  `curated_descriptions.json` holds longer wording for some repositories,
+  next to the About text it was reviewed against. When that About text
+  changes, the curated wording is dropped and the live text is used, so
+  review the entry and then update or delete it.
+- **Featured Work:** this README section is written by hand. GitHub has no API
+  for setting pins, so change the pinned repositories on the profile page
+  whenever the section changes.
+
 ## `agent_session_mcp.py`
 
 A [Model Context Protocol](https://modelcontextprotocol.io) server that lets an

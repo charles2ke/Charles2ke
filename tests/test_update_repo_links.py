@@ -3,10 +3,13 @@
 
 from __future__ import annotations
 
+import io
 import re
 import sys
+import tempfile
 import textwrap
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import ClassVar
 from unittest.mock import MagicMock, patch
@@ -16,6 +19,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.update_repo_links import (
     DEFAULT_BADGES,
+    DEFAULT_DOMAIN,
+    DOMAINS,
+    ENTRY_PATTERN,
     NO_DESCRIPTION,
     PROFILE_REPO,
     REPO_BADGES,
@@ -24,6 +30,10 @@ from scripts.update_repo_links import (
     _badge,
     build_badges,
     build_repo_lines,
+    describe,
+    find_drift,
+    main,
+    read_section,
     update_readme,
 )
 
@@ -229,7 +239,7 @@ class TestEntryRendering(unittest.TestCase):
 
     def test_entry_is_description_and_badges_only(self):
         result = build_repo_lines([self._repo("workout", "My weekly workout plan")])
-        lines = result.splitlines()
+        lines = result.split("</summary>\n\n")[1].split("\n\n</details>")[0].splitlines()
         self.assertEqual(len(lines), 2)
         self.assertTrue(lines[0].startswith("1. [workout]"))
         self.assertIn("My weekly workout plan", lines[0])
@@ -527,6 +537,144 @@ class TestProfileRepositoryIsExcluded(unittest.TestCase):
         result = build_repo_lines(repos)
         self.assertNotIn("[Charles2ke]", result)
         self.assertIn("[Workout]", result)
+
+
+def _live_repo(name: str, description: str = "Desc", **extra: object) -> dict[str, object]:
+    return {
+        "full_name": f"charles2ke/{name}",
+        "name": name,
+        "html_url": f"https://github.com/charles2ke/{name}",
+        "fork": False,
+        "description": description,
+        **extra,
+    }
+
+
+class TestCatalogueGrouping(unittest.TestCase):
+    """Repositories are grouped into collapsible sections by badge field."""
+
+    def test_every_badge_field_belongs_to_exactly_one_domain(self):
+        grouped = [field for fields in DOMAINS.values() for field in fields]
+        self.assertCountEqual(grouped, {field for field, _ in REPO_BADGES.values()})
+
+    def test_groups_are_collapsible_and_numbering_continues(self):
+        result = build_repo_lines([_live_repo("Aero"), _live_repo("Jarvis"), _live_repo("SI")])
+        self.assertEqual(2, result.count("<details>"))
+        self.assertEqual(2, result.count("</details>"))
+        self.assertIn(
+            "<summary><b>AI and Agents</b> (2): AI Platforms, Personal AI</summary>", result
+        )
+        self.assertEqual(
+            ["1. [Jarvis]", "2. [SI]", "3. [Aero]"],
+            re.findall(r"^\d+\. \[[^\]]+\]", result, re.MULTILINE),
+        )
+
+    def test_unmapped_repository_is_still_listed(self):
+        result = build_repo_lines([_live_repo("brand-new")])
+        self.assertIn(f"<b>{DEFAULT_DOMAIN}</b> (1)", result)
+        self.assertIn("[brand-new]", result)
+
+    def test_archived_repository_is_skipped(self):
+        result = build_repo_lines([_live_repo("Aero", archived=True), _live_repo("SI")])
+        self.assertNotIn("[Aero]", result)
+
+
+class TestCuratedDescriptions(unittest.TestCase):
+    """Curated wording lasts only while the About text it replaced is unchanged."""
+
+    CURATED: ClassVar[dict[str, dict[str, str]]] = {
+        "Aero": {"about": "Old about", "readme": "Curated text"}
+    }
+
+    def test_curated_text_replaces_the_reviewed_about(self):
+        self.assertEqual("Curated text", describe("Aero", "Old about", self.CURATED))
+
+    def test_changed_about_retires_the_curated_text(self):
+        self.assertEqual("New about", describe("Aero", "New about", self.CURATED))
+
+    def test_other_repositories_use_their_about(self):
+        self.assertEqual("About", describe("SI", "About", self.CURATED))
+
+    def test_unused_entry_does_not_appear_in_the_list(self):
+        # Archiving or renaming a repository leaves its entry behind.
+        with patch(
+            "scripts.update_repo_links.load_curated_descriptions", return_value=self.CURATED
+        ):
+            result = build_repo_lines([_live_repo("SI")])
+        self.assertNotIn("Aero", result)
+        self.assertNotIn("Curated text", result)
+
+
+class TestDriftCheck(unittest.TestCase):
+    """`--check` fails, without writing, when the README and GitHub disagree."""
+
+    REPOS: ClassVar[list[dict[str, object]]] = [_live_repo("Glue"), _live_repo("GitDB")]
+
+    def _check(self, live: list[dict[str, object]]) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as folder:
+            readme = Path(folder) / "README.md"
+            before = f"{SECTION_START}\n{build_repo_lines(self.REPOS)}\n{SECTION_END}\n"
+            readme.write_text(before, encoding="utf-8")
+            output = io.StringIO()
+            with patch("scripts.update_repo_links.README_PATH", readme), patch(
+                "scripts.update_repo_links.fetch_repositories", return_value=live
+            ), redirect_stdout(output):
+                status = main(["--check"])
+            self.assertEqual(before, readme.read_text(encoding="utf-8"))
+        return status, output.getvalue()
+
+    def test_matching_list_passes(self):
+        self.assertEqual(0, self._check(self.REPOS)[0])
+
+    def test_refreshed_list_with_backslashes_passes(self):
+        live = [_live_repo("Glue", r"Tools in C:\tools\new")]
+        with tempfile.TemporaryDirectory() as folder:
+            readme = Path(folder) / "README.md"
+            readme.write_text(f"{SECTION_START}\nstale\n{SECTION_END}\n", encoding="utf-8")
+            with patch("scripts.update_repo_links.README_PATH", readme), patch(
+                "scripts.update_repo_links.fetch_repositories", return_value=live
+            ), redirect_stdout(io.StringIO()):
+                main([])
+                self.assertEqual(0, main(["--check"]))
+
+    def test_missing_repository_fails(self):
+        status, output = self._check([*self.REPOS, _live_repo("Aero")])
+        self.assertEqual(1, status)
+        self.assertIn("Aero: public repository is missing", output)
+
+    def test_renamed_repository_fails(self):
+        status, output = self._check([_live_repo("Glue"), _live_repo("GitStore")])
+        self.assertEqual(1, status)
+        self.assertIn("GitDB: no active public repository", output)
+        self.assertIn("GitStore: public repository is missing", output)
+
+    def test_archived_repository_fails(self):
+        status, output = self._check([_live_repo("Glue"), _live_repo("GitDB", archived=True)])
+        self.assertEqual(1, status)
+        self.assertIn("GitDB: no active public repository", output)
+
+    def test_changed_description_fails(self):
+        status, output = self._check([_live_repo("Glue", "New text"), _live_repo("GitDB")])
+        self.assertEqual(1, status)
+        self.assertIn("Glue: description should be: New text", output)
+
+    def test_other_differences_fail(self):
+        expected = build_repo_lines(self.REPOS)
+        edited = expected.replace("<b>", "<i>").replace("</b>", "</i>")
+        self.assertIn("Grouping", find_drift(edited, expected)[0])
+
+
+class TestFeaturedWork(unittest.TestCase):
+    def test_featured_repositories_are_listed_above_the_catalogue(self):
+        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(
+            encoding="utf-8"
+        )
+        featured = readme.split("## ⭐ Featured Work")[1].split(SECTION_START)[0]
+        names = re.findall(r"^- \*\*\[([^\]]+)\]", featured, re.MULTILINE)
+        listed = {name for name, _, _ in ENTRY_PATTERN.findall(read_section())}
+
+        self.assertTrue(3 <= len(names) <= 6, names)
+        self.assertLessEqual(set(names), listed)
 
 
 if __name__ == "__main__":

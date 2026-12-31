@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import html
 import json
 import os
@@ -15,6 +16,7 @@ from pathlib import Path
 REPO_OWNER = "charles2ke"
 PROFILE_REPO = f"{REPO_OWNER}/{REPO_OWNER}"
 README_PATH = Path(__file__).resolve().parents[1] / "README.md"
+CURATED_DESCRIPTIONS_PATH = Path(__file__).resolve().with_name("curated_descriptions.json")
 SECTION_START = "<!-- repo-links:start -->"
 SECTION_END = "<!-- repo-links:end -->"
 API_URL = "https://api.github.com/users/{owner}/repos?per_page=100&page={page}&type=owner&sort=full_name"
@@ -66,6 +68,63 @@ REPO_BADGES: dict[str, tuple[str, str]] = {
     "x-big-brother": ("Digital Privacy", "Control over personal data"),
 }
 
+# Collapsible README section → the badge fields it groups, in display order.
+DOMAINS: dict[str, tuple[str, ...]] = {
+    "AI and Agents": (
+        "Agent Platforms",
+        "AI Platforms",
+        "Personal AI",
+        "Private AI",
+        "Reliability Engineering",
+        "Workflow Automation",
+    ),
+    "Architecture and Developer Tools": (
+        "API Engineering",
+        "Data Storage",
+        "Platform Engineering",
+        "Scheduling",
+        "Software Design",
+    ),
+    "Finance and Insurance": (
+        "FinTech",
+        "Insurance",
+        "Investment Research",
+        "Payments",
+        "Taxation",
+    ),
+    "Business and Productivity": (
+        "Collaborative Editing",
+        "CRM and Work Management",
+        "E-Commerce",
+        "Email",
+        "Social Media",
+        "Speech Recognition",
+    ),
+    "Health and Care": (
+        "Cancer Information",
+        "Elder Care",
+        "Health and Fitness",
+        "Wellbeing",
+    ),
+    "Science and Space": (
+        "Aerospace Engineering",
+        "Astronomy Visualisation",
+    ),
+    "Community and Everyday Life": (
+        "Digital Legacy",
+        "Digital Privacy",
+        "Disaster Alerts",
+        "Organic Farming",
+        "Personal Media",
+        "Philanthropy",
+        "Stamp Collecting",
+        "Travel",
+        "Visa Appointments",
+    ),
+}
+DEFAULT_DOMAIN = "More Projects"
+ENTRY_PATTERN = re.compile(r"^\d+\. \[([^\]]+)\]\(([^)]+)\) — (.*)<br>$", re.MULTILINE)
+
 
 def _badge(label: str, message: str, color: str) -> str:
     def encode(value: str) -> str:
@@ -111,41 +170,115 @@ def fetch_repositories(owner: str) -> list[dict[str, object]]:
     return repos
 
 
+def domain_for(field: str) -> str:
+    return next(
+        (domain for domain, fields in DOMAINS.items() if field in fields),
+        DEFAULT_DOMAIN,
+    )
+
+
+def load_curated_descriptions() -> dict[str, dict[str, str]]:
+    return json.loads(CURATED_DESCRIPTIONS_PATH.read_text(encoding="utf-8"))
+
+
+def describe(name: str, about: str, curated: dict[str, dict[str, str]]) -> str:
+    """Return the curated wording until the About text it was reviewed against changes."""
+    entry = curated.get(name)
+    return entry["readme"] if entry and entry["about"] == about else about
+
+
 def build_repo_lines(repositories: list[dict[str, object]]) -> str:
-    entries = []
+    curated = load_curated_descriptions()
+    groups: dict[str, list[tuple[str, str, str, str]]] = {
+        domain: [] for domain in (*DOMAINS, DEFAULT_DOMAIN)
+    }
 
     for repo in repositories:
         full_name = str(repo.get("full_name", ""))
-        if full_name.casefold() == PROFILE_REPO.casefold() or repo.get("fork"):
+        if (
+            full_name.casefold() == PROFILE_REPO.casefold()
+            or repo.get("fork")
+            or repo.get("archived")
+        ):
             continue
 
         name = str(repo.get("name", "")).strip()
         html_url = str(repo.get("html_url", "")).strip()
-        description = " ".join(str(repo.get("description") or NO_DESCRIPTION).split())
+        about = " ".join(str(repo.get("description") or NO_DESCRIPTION).split())
+        field, _ = REPO_BADGES.get(name.casefold(), DEFAULT_BADGES)
 
-        entries.append(
-            (
-                name,
-                html_url,
-                description,
-                build_badges(name),
-            )
+        groups[domain_for(field)].append(
+            (name, html_url, describe(name, about, curated), field)
         )
 
-    entries.sort(key=lambda entry: entry[0].casefold())
-
-    if not entries:
+    if not any(groups.values()):
         return "1. No repositories to show yet."
 
     markdown_pattern = re.compile(r"([\\`*_{}\[\]<>()#|~])")
-    lines = []
-    for position, (name, html_url, description, badges) in enumerate(entries, start=1):
-        marker = f"{position}. "
-        indent = " " * len(marker)
-        description = markdown_pattern.sub(r"\\\1", description)
-        lines.append(f"{marker}[{name}]({html_url}) — {description}<br>\n{indent}{badges}")
+    sections = []
+    position = 0
+    for domain, entries in groups.items():
+        if not entries:
+            continue
 
-    return "\n".join(lines)
+        entries.sort(key=lambda entry: entry[0].casefold())
+        fields = ", ".join(sorted({entry[3] for entry in entries}, key=str.casefold))
+        lines = []
+        for name, html_url, description, _ in entries:
+            position += 1
+            marker = f"{position}. "
+            indent = " " * len(marker)
+            description = markdown_pattern.sub(r"\\\1", description)
+            lines.append(
+                f"{marker}[{name}]({html_url}) — {description}<br>\n{indent}{build_badges(name)}"
+            )
+
+        sections.append(
+            f"<details>\n<summary><b>{domain}</b> ({len(entries)}): {fields}</summary>\n\n"
+            + "\n".join(lines)
+            + "\n\n</details>"
+        )
+
+    return "\n\n".join(sections)
+
+
+def read_section() -> str:
+    contents = README_PATH.read_text(encoding="utf-8")
+    match = re.search(
+        rf"{re.escape(SECTION_START)}\n(.*?)\n{re.escape(SECTION_END)}",
+        contents,
+        re.DOTALL,
+    )
+    if not match:
+        raise SystemExit(f"Repository list markers not found in {README_PATH}")
+    return match.group(1)
+
+
+def find_drift(current: str, expected: str) -> list[str]:
+    """Explain how the README's ``current`` list differs from the ``expected`` one."""
+    if current == expected:
+        return []
+
+    listed = {name: (url, text) for name, url, text in ENTRY_PATTERN.findall(current)}
+    live = {name: (url, text) for name, url, text in ENTRY_PATTERN.findall(expected)}
+
+    problems = [
+        f"{name}: public repository is missing from the README"
+        for name in live.keys() - listed.keys()
+    ]
+    problems += [
+        f"{name}: no active public repository has this name (renamed, archived or removed)"
+        for name in listed.keys() - live.keys()
+    ]
+    for name in listed.keys() & live.keys():
+        if listed[name][0] != live[name][0]:
+            problems.append(f"{name}: link should be {live[name][0]}")
+        if listed[name][1] != live[name][1]:
+            problems.append(f"{name}: description should be: {live[name][1]}")
+
+    return sorted(problems, key=str.casefold) or [
+        "Grouping, order, numbering or badges differ from the generated list"
+    ]
 
 
 def update_readme(section_body: str) -> bool:
@@ -155,7 +288,7 @@ def update_readme(section_body: str) -> bool:
         re.DOTALL,
     )
     replacement = f"{SECTION_START}\n{section_body}\n{SECTION_END}"
-    updated = pattern.sub(replacement, contents, count=1)
+    updated = pattern.sub(lambda _: replacement, contents, count=1)
 
     if updated == contents:
         return False
@@ -164,12 +297,31 @@ def update_readme(section_body: str) -> bool:
     return True
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Refresh the README repository list.")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="report drift and exit 1 instead of rewriting the README",
+    )
+    args = parser.parse_args(argv)
+
     if not README_PATH.exists():
         raise SystemExit(f"README not found at {README_PATH}")
 
-    repositories = fetch_repositories(REPO_OWNER)
-    changed = update_readme(build_repo_lines(repositories))
+    section = build_repo_lines(fetch_repositories(REPO_OWNER))
+
+    if args.check:
+        problems = find_drift(read_section(), section)
+        for problem in problems:
+            print(f"::error file=README.md::{problem}")
+        if problems:
+            print("Run `python scripts/update_repo_links.py` to refresh the list.")
+            return 1
+        print("README repository list matches GitHub.")
+        return 0
+
+    changed = update_readme(section)
     print("README updated." if changed else "README already up to date.")
     return 0
 

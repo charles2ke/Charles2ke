@@ -1,0 +1,82 @@
+{
+  "5-Mins": {
+    "about": "Sends people an early alert in the minutes before a disaster reaches them, so they can act while it still matters.",
+    "readme": "Watches the places you care about across five free public disaster feeds and lets you warn your people in one tap by email, text or WhatsApp — no account, no server; places and contacts are stored on your device, and public feeds only receive coordinates or search text."
+  },
+  "Aero": {
+    "about": "Working notes and experiments that turn aerospace engineering theory into runnable examples.",
+    "readme": "A tested, dependency-light Python library of aerospace calculations — atmosphere, aerodynamics, orbits, rocketry and navigation — plus NASA, ESA, ISS and ISRO data clients and interactive web calculators."
+  },
+  "Basa": {
+    "about": "A shared dashboard that keeps a family's elder-care circle coordinated around one plan.",
+    "readme": "An offline-first elder-care dashboard for families looking after an ageing parent — routines, vitals, appointments and care notes in one place, with records kept on your device."
+  },
+  "Crabs": {
+    "about": "Makes open agent access safer by putting security controls around Open Claw.",
+    "readme": "Open Claw watches Schengen visa appointment portals and alerts you the moment a slot opens — via Telegram, Slack, Discord, email and more. It only observes and notifies; it never books or bypasses anything."
+  },
+  "GraphQL": {
+    "about": "Puts a GraphQL layer in front of any microservice so clients can ask for exactly the data they need.",
+    "readme": "A working reference for adding a GraphQL API to a microservice — Apollo Server 5 on Express, with a unified finance API over OpenTrading, Portfolio-Watcher and tax-break, and a learning site."
+  },
+  "Heal": {
+    "about": "Heal the world, make it a better place, for you and me and the entire human race.",
+    "readme": "A private, offline wellbeing app that turns 'heal the world' into small daily steps — mood check-ins, guided breathing, acts of kindness and pledges for the UN Global Goals."
+  },
+  "Jarvis": {
+    "about": "A personal AI companion that keeps context across everyday tasks and conversations.",
+    "readme": "An offline, dependency-free personal assistant for the terminal — transparent, extensible skills from world clocks and maths to science and braille, with memory you own."
+  },
+  "Legacy": {
+    "about": "A community digital legacy archive preserving people's stories, memories, and contributions, with a simple website and consent-first contribution guidelines.",
+    "readme": "A moderated digital-legacy platform — people write their life story privately, consent to publish, and appear in the public directory only after moderator review."
+  },
+  "Nakshatra": {
+    "about": "An online shopping portal covering browsing, cart and checkout end to end.",
+    "readme": "A multi-vendor online shopping platform — .NET 11 microservices behind one API gateway, with a React portal for customers, vendors, admins and fulfillment agents."
+  },
+  "Open-Baby-Model": {
+    "about": "A model trained only on your own data, so answers stay grounded in what you actually gave it.",
+    "readme": "A self-hosted assistant that answers only from your own documents — every answer cited from your files, nothing sent to third-party AI providers by default, and an honest 'not found' instead of a guess."
+  },
+  "Open-Design-Patterns": {
+    "about": "A practical catalogue of the design patterns engineers meet most often, with runnable examples.",
+    "readme": "Design Bible — all 23 GoF patterns with trade-offs, pitfalls and code examples, plus best-practice guides (also as Copilot skills), quizzes and interview questions with worked solutions."
+  },
+  "Open-Portfolio-Watcher": {
+    "about": "Gathers every financial account into one place so the whole portfolio is visible at a glance — the watchlist and alerting companion to OpenTrading.",
+    "readme": "An investment research workspace — screen securities, research companies, value them with an editable DCF, stress-test a portfolio, and get price alerts by email, SMS or WhatsApp. The research and alerting companion to OpenTrading."
+  },
+  "Open-Recorder": {
+    "about": "Personal Thoughts Recorder",
+    "readme": "Speak your thoughts and watch them become editable notes in real time — live transcription with your browser's built-in speech recognition, voice punctuation, saved notes, optional audio and Markdown export."
+  },
+  "Open-Tax-Break": {
+    "about": "An online estimator that makes individual income tax easier to understand before filing.",
+    "readme": "Estimate income tax before you file — India's Old vs New Regime compared for FY 2021-22 to 2025-26 with Form 26AS import, plus estimates for Ireland, the Netherlands, the UK, the US and Singapore."
+  },
+  "Open-Trading": {
+    "about": "A trading platform for buying and selling stocks across exchanges worldwide, paired with Portfolio-Watcher for watching the same symbols.",
+    "readme": "A paper-trading app for global stock exchanges — buy and sell with simulated orders on web, desktop and mobile, with a beginner's investing guide. Real orders are off unless the operator enables them. Paired with Portfolio-Watcher."
+  },
+  "SI": {
+    "about": "Super Intelligence - MVP for building AI applications",
+    "readme": "Super Intelligence — a local-first platform for building AI apps: model gateway, knowledge bases, tool-using agents with approval steps, prompt versions, evals and traces."
+  },
+  "Social": {
+    "about": "A social media manager for planning and coordinating posts across audiences.",
+    "readme": "A self-hosted social-media manager — compose once, then publish or schedule to Facebook, Instagram, LinkedIn, WhatsApp, YouTube, TikTok and Strava, with automatic retries."
+  },
+  "TIT-OS": {
+    "about": "An operating system for agents: a runtime purpose-built for running and supervising them.os",
+    "readme": "An operating system for agents: a runtime purpose-built for running and supervising them."
+  },
+  "Travel": {
+    "about": "A place to explore, dream and discover trips worth taking.",
+    "readme": "A personal travel site — a day-by-day US East Coast itinerary, an interactive map of cities visited, and an AI skill for planning weekend city breaks from Dublin."
+  },
+  "X-Big-Brother": {
+    "about": "Shows how your data, Wi-Fi and mobile network watch you, and hands control back to you.",
+    "readme": "A local-only phone app that shows how much Wi-Fi and mobile data each app uses and which permissions it holds, with a shortcut to revoke them — full data on Android, limited on iOS."
+  }
+}
